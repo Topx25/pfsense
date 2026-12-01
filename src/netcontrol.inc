@@ -633,6 +633,7 @@ function nc_state_usage() {
 		 */
 		if (strpos($line, ' <- ') !== false || strpos($line, ' -> ') !== false) {
 			$ip = null;
+			$flow = preg_replace('/\s+[A-Z_]+:[A-Z_]+\s*$/', '', trim($line));
 			if (preg_match_all('/(\d{1,3}(?:\.\d{1,3}){3})/', $line, $m)) {
 				foreach ($m[1] as $cand) {
 					foreach ($subs as $pre) {
@@ -662,6 +663,7 @@ function nc_state_usage() {
 			 */
 			$out[$ip]['up'] += (int)$m[3];
 			$out[$ip]['dn'] += (int)$m[4];
+			$out[$ip]['flows'][$flow] = array('up'=>(int)$m[3], 'dn'=>(int)$m[4]);
 			$ip = null;            /* one counter line per state */
 		}
 	}
@@ -903,7 +905,7 @@ function nc_devices() {
 			'online'    => $live,
 			'ip_mac_conflict' => $ip_mac_conflict,
 			/* by address or by MAC: protection follows the device */
-			'protected' => in_array($ip, $prot) || isset($prot_macs[$mac]),
+			'protected' => (!$ip_mac_conflict && in_array($ip, $prot)) || isset($prot_macs[$mac]),
 			'bytes'     => $usage[$usage_ip]['bytes'] ?? 0,
 			'moved'     => $moved,
 			'prev_ip'   => $moved ? $known_ip : null,
@@ -1306,24 +1308,36 @@ function nc_rate_dir($usage) {
 			$prev = $j;
 		}
 	}
-	$snap = array('t' => $now, 'up' => array(), 'dn' => array());
+	$snap = array('t' => $now, 'flows' => array());
 	$out  = array();
 	$pt   = (float)($prev['t'] ?? 0);
 	$dt   = $now - $pt;
+	/* A second dashboard request must not erase the sampling interval. */
+	if ($pt > 0 && $dt >= 0 && $dt < 1.0) {
+		return $prev['rates'] ?? array();
+	}
 	$ok   = ($pt > 0 && $dt >= 1.0 && $dt <= 120.0);
 	foreach ($usage as $ip => $u) {
 		$row = array('up' => 0.0, 'dn' => 0.0);
-		foreach (array('up', 'dn') as $k) {
-			$b = (int)($u[$k] ?? 0);
-			$snap[$k][$ip] = $b;
-			$pb = $prev[$k][$ip] ?? null;
-			if (!$ok || $pb === null || $b < (int)$pb) {
-				continue;         /* no baseline, or states expired: say 0 */
+		$snap['flows'][$ip] = $u['flows'] ?? array();
+		if ($ok) {
+			foreach ($snap['flows'][$ip] as $key => $flow) {
+				$prior = $prev['flows'][$ip][$key] ?? null;
+				if ($prior === null) {
+					continue;
+				}
+				foreach (array('up', 'dn') as $k) {
+					$row[$k] += max(0, $flow[$k] - $prior[$k]);
+				}
 			}
-			$row[$k] = round(($b - (int)$pb) * 8 / $dt / 1000000, 2);
+			foreach ($row as &$value) {
+				$value = round($value * 8 / $dt / 1000000, 2);
+			}
+			unset($value);
 		}
 		$out[$ip] = $row;
 	}
+	$snap['rates'] = $out;
 	@file_put_contents($file, json_encode($snap), LOCK_EX);
 	return $out;
 }

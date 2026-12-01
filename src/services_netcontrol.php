@@ -1113,7 +1113,7 @@ body.rszing #nc .rsz{background:var(--acc);opacity:.5}
   #nc .nc-device-table{max-height:72vh}
   #nc table.nc-temporary-table{min-width:470px}
 }
-#nc .live-grid{--live-actions:162px;--live-metrics:repeat(4,minmax(74px,1fr))}
+#nc .live-grid{--live-actions:162px;--live-metrics:repeat(5,minmax(68px,1fr))}
 #nc .live-grid.live-services{--live-metrics:repeat(3,minmax(74px,1fr))}
 #nc .live-grid .dvh,#nc .live-head{grid-template-columns:minmax(0,1fr) minmax(320px,36%) var(--live-actions);gap:12px}
 #nc .live-head{display:grid;align-items:center;padding:8px 11px;margin-bottom:8px;background:#eaf0f8;border:1px solid var(--line);border-radius:9px;color:#24334b}
@@ -1539,6 +1539,7 @@ const GRP = [
 ];
 function grpOf(d){
   const t = d.type || '';
+  if (d.ip_mac_conflict && !d.online) return 'anon';
   if (d.protected || ['router','ap','switch'].includes(t)) return 'infra';
   if (['server','vm','nas','mgmt'].includes(t))            return 'srv';
   if (d.reserved)                                          return 'fixed';
@@ -1940,7 +1941,7 @@ async function loadLog(){
 
 
 /* ---------------- paint ---------------- */
-function paint(){ glim(); speed(); alerts(); devices(); groups(); sched(); sites(); video(); att(); renderMonitor(); }
+function paint(){ glim(); speed(); alerts(); devices(); groups(); sched(); sites(); video(); att(); renderMonitor(); refreshLiveSpeeds(); }
 
 /* ---- network-wide per-device ceiling ---- */
 let gD=null, gU=null, gEdit=false;
@@ -2435,6 +2436,22 @@ function speedCell(d){
   const dn=dnOf(d), up=+d.rate_up||0;
   return '<div class="sp2"><span class="dn'+(dn>=1?' on':'')+'">↓ '+r1(dn)+' Mb</span>'+
          '<span class="up">↑ '+r1(up)+' Mb</span></div>';
+}
+
+function liveSpeedDevice(ip, mac){
+  const matches=S.devices.filter(d=>d.online && !d.ip_mac_conflict && d.ip===ip && (!mac || d.mac===mac));
+  return matches.length===1 ? matches[0] : null;
+}
+
+function liveSpeedHTML(ip, mac){
+  const device=liveSpeedDevice(ip,mac);
+  return device ? speedCell(device) : '<span class="faint">—</span>';
+}
+
+function refreshLiveSpeeds(){
+  $$('#lvbox [data-live-speed]').forEach(cell=>{
+    cell.innerHTML=liveSpeedHTML(cell.dataset.liveSpeed,cell.dataset.liveMac);
+  });
 }
 function limCell(d){
   if(d.protected) return '<span class="faint">معفى</span>';
@@ -3497,7 +3514,10 @@ function nameOf(ip){
 }
 
 const liveColumns = {
-  devices: [['name','الجهاز',devLabel], ['session','مدة الجلسة',d=>d.session], ['bytes','حجم البيانات',d=>d.bytes],
+  devices: [['name','الجهاز',devLabel], ['session','مدة الجلسة',d=>d.session], ['speed','السرعة دلوقتي',d=>{
+    const current=liveSpeedDevice(d.ip,d.mac);
+    return current ? dnOf(current)+(+current.rate_up||0) : null;
+  }], ['bytes','حجم البيانات',d=>d.bytes],
     ['conns','الاتصالات',d=>d.conns], ['services','الخدمات',d=>d.services.length]],
   services: [['name','الخدمة',d=>d.service], ['bytes','حجم البيانات',d=>d.bytes],
     ['conns','الاتصالات',d=>d.conns], ['devices','الأجهزة',d=>d.device_count]],
@@ -3575,6 +3595,7 @@ function drawLive(){
           </div>
           <div class="dvm">
             <div class="k"><div class="v">${secs(d.session)}</div><div class="t">مدة الجلسة</div></div>
+            <div class="k"><div class="v" data-live-speed="${esc(d.ip)}" data-live-mac="${esc(d.mac||'')}">${liveSpeedHTML(d.ip,d.mac)}</div><div class="t">السرعة دلوقتي</div></div>
             <div class="k"><div class="v">${mb(d.bytes)}</div><div class="t">حجم البيانات</div></div>
             <div class="k"><div class="v">${d.conns}</div><div class="t">الاتصالات</div></div>
             <div class="k"><div class="v">${d.services.length}</div><div class="t">الخدمات</div></div>

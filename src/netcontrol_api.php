@@ -57,7 +57,7 @@ if ($action === 'state') {
 		}
 	}
 	foreach ($devs as &$d) {
-		$l = $live[$d['mac']] ?? null;
+		$l = empty($d['ip_mac_conflict']) ? ($live[$d['mac']] ?? null) : null;
 		$d['conns']   = $l['conns']   ?? 0;
 		$d['session'] = $l['session'] ?? null;
 		$d['hidden_offline'] = empty($d['online']) && empty($d['protected']) &&
