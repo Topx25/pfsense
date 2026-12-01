@@ -1075,6 +1075,9 @@ body.rszing #nc .rsz{background:var(--acc);opacity:.5}
 #nc .nc-limit-fields{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}
 #nc .nc-limit-fields label{display:grid;gap:4px;margin:0}
 #nc .nc-limit-fields input{width:110px}
+#nc .metric-link{background:transparent;border:0;border-radius:7px;padding:0 4px;color:inherit;font:inherit;text-decoration:underline;text-decoration-color:#9cb7da;text-underline-offset:.22em;cursor:pointer}
+#nc .metric-link:hover{background:#e7effc;color:#174499}
+#nc .metric-link:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #nc{--ui-surface:#fff;--ui-soft:#f4f7fb;--ui-border:#d8e2ee;--ui-heading:#172c46}
 #nc .nc-bar{gap:16px;padding:18px 20px;background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:12px}
 #nc .nc-bar h1{margin:0 0 5px;font-size:clamp(22px,3vw,32px);line-height:1.2;color:var(--ui-heading)}
@@ -1113,13 +1116,20 @@ body.rszing #nc .rsz{background:var(--acc);opacity:.5}
   #nc .nc-device-table{max-height:72vh}
   #nc table.nc-temporary-table{min-width:470px}
 }
-#nc .live-grid{--live-actions:162px;--live-metrics:repeat(5,minmax(68px,1fr))}
+#nc .live-grid{--live-actions:156px;--live-metrics:repeat(5,minmax(0,1fr))}
 #nc .live-grid.live-services{--live-metrics:repeat(3,minmax(74px,1fr))}
-#nc .live-grid .dvh,#nc .live-head{grid-template-columns:minmax(0,1fr) minmax(320px,36%) var(--live-actions);gap:12px}
+#nc .live-grid .dvh,#nc .live-head{grid-template-columns:minmax(0,1fr) minmax(430px,47%) var(--live-actions);gap:14px;padding-inline:14px}
 #nc .live-head{display:grid;align-items:center;padding:8px 11px;margin-bottom:8px;background:#eaf0f8;border:1px solid var(--line);border-radius:9px;color:#24334b}
 #nc .live-grid .dvm{grid-template-columns:var(--live-metrics);width:100%;gap:4px}
 #nc .live-head .live-actions{text-align:center;font-weight:600}
-#nc .live-sort{background:transparent;border:0;border-radius:6px;padding:8px 5px;color:inherit;font:inherit;font-weight:600}
+#nc .live-sort{min-width:0;min-height:40px;background:transparent;border:0;border-radius:6px;padding:6px;color:inherit;font:inherit;font-size:12px;line-height:1.25;font-weight:600;white-space:normal;overflow-wrap:anywhere}
+#nc .live-head>.live-sort{text-align:start;justify-self:start}
+#nc .live-grid .sp2{display:flex;flex-direction:column;gap:2px;align-items:center;white-space:nowrap;font-size:12px}
+#nc[data-layout="studio"] .live-head{background:#182438;border-color:#182438;color:#e9f1ff}
+#nc[data-layout="studio"] .live-sort[aria-pressed="true"]{background:#d8eee5;color:#124d3a}
+#nc[data-layout="studio"] .live-grid .dvc{border-radius:10px;border-color:#d7e2dc;margin-bottom:6px}
+#nc[data-layout="studio"] .live-grid .dvh{padding-block:12px}
+#nc[data-layout="studio"] .live-grid .dvh:hover{background:#f5faf7}
 #nc .live-sort[aria-pressed="true"]{background:#dce8fc;color:#1744a0}
 #nc .live-sort:focus-visible,#nc .live-expand:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #nc .live-expand{background:transparent;border:0;padding:0 3px;color:inherit;font-weight:700;text-align:start}
@@ -1129,11 +1139,12 @@ body.rszing #nc .rsz{background:var(--acc);opacity:.5}
 #nc .live-grid .svr .sm{text-align:center}
 #nc .live-grid .live-detail-head{background:#eaf0f8;color:#24334b}
 #nc .live-grid .live-detail-label{display:none}
-@media(min-width:921px){#nc .live-grid .dvh .dvm .t{display:none}}
-@media(max-width:920px){
+@media(min-width:1051px){#nc .live-grid .dvh .dvm .t{display:none}}
+@media(max-width:1050px){
   #nc .live-grid .dvh,#nc .live-head{grid-template-columns:minmax(0,1fr);gap:6px}
   #nc .live-head .live-actions{display:none}
   #nc .live-grid .dva{justify-content:flex-start}
+  #nc .live-grid .dvh .dvm .t{color:#526680;font-size:11px}
 }
 @media(max-width:580px){
   #nc .live-grid .dvm{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1213,8 +1224,8 @@ body.rszing #nc .rsz{background:var(--acc);opacity:.5}
       </div>
     </div>
     <dl>
-      <dt>الوارد من الإنترنت</dt><dd><bdi id="nc-monitor-down">—</bdi></dd>
-      <dt>الصادر للإنترنت</dt><dd><bdi id="nc-monitor-up">—</bdi></dd>
+      <dt>الوارد من الإنترنت</dt><dd><button type="button" class="metric-link" data-metric="wan-down" aria-label="اعرض أجهزة التنزيل"><bdi id="nc-monitor-down">—</bdi></button></dd>
+      <dt>الصادر للإنترنت</dt><dd><button type="button" class="metric-link" data-metric="wan-up" aria-label="اعرض أجهزة الرفع"><bdi id="nc-monitor-up">—</bdi></button></dd>
       <dt>الأجهزة المتصلة</dt><dd id="nc-monitor-devices">—</dd>
     </dl>
   </section>
@@ -1271,6 +1282,8 @@ body.rszing #nc .rsz{background:var(--acc);opacity:.5}
         <button data-f="now">شغال دلوقتي</button>
         <button data-f="offline">أوفلاين</button>
         <button data-f="dl">بينزّل</button>
+        <button data-f="wan-down">تنزيل نشط</button>
+        <button data-f="wan-up">رفع نشط</button>
         <button data-f="busy">الأعلى</button>
       </div>
       <div class="dd" id="fdd">
@@ -1279,6 +1292,7 @@ body.rszing #nc .rsz{background:var(--acc);opacity:.5}
           <button data-f="lim">محدودة</button>
           <button data-f="blk">موقوفة</button>
           <button data-f="tmp">مؤقتة</button>
+          <button data-f="sessions">اتصالات نشطة</button>
           <button data-f="cp">مسجّل دخول</button>
           <button data-f="nocp">مش مسجّل</button>
           <button data-f="rnd">MAC عشوائي</button>
@@ -2042,19 +2056,19 @@ function speed(){
      <div class="v">${sd.toFixed(0)}<small>/ ${su.toFixed(0)} Mb</small></div>
      <div class="s">سعة النزول / الرفع</div></div>
    <div class="k"><div class="l">الوارد من الإنترنت</div>
-     <div class="v">${win.toFixed(1)}<small>Mb</small></div>${bar(pd)}
+     <div class="v"><button type="button" class="metric-link" data-metric="wan-down" aria-label="اعرض أجهزة التنزيل">${win.toFixed(1)}<small>Mb/s</small></button></div>${bar(pd)}
      <div class="s">${Math.max(0,sd-win).toFixed(1)} Mb متاح</div></div>
    <div class="k"><div class="l">الصادر للإنترنت</div>
-     <div class="v">${wout.toFixed(1)}<small>Mb</small></div>${bar(pu)}
+     <div class="v"><button type="button" class="metric-link" data-metric="wan-up" aria-label="اعرض أجهزة الرفع">${wout.toFixed(1)}<small>Mb/s</small></button></div>${bar(pu)}
      <div class="s">${Math.max(0,su-wout).toFixed(1)} Mb متاح</div></div>
    <div class="k"><div class="l">الشبكة الداخلية</div>
      <div class="v">${(+r.lan_out||0).toFixed(1)}<small>Mb</small></div>
      <div class="s">${(+r.lan_in||0).toFixed(1)} Mb منها رايح للأجهزة</div></div>
    <div class="k"><div class="l">موقوف / محدود</div>
-     <div class="v">${nb} <span class="sl">/</span> ${nl}</div>
-     <div class="s">${nt} قواعد مؤقتة</div></div>
+     <div class="v"><button type="button" class="metric-link" data-metric="blocked" aria-label="الأجهزة الموقوفة">${nb}</button> <span class="sl">/</span> <button type="button" class="metric-link" data-metric="lim" aria-label="الأجهزة محدودة السرعة">${nl}</button></div>
+     <div class="s"><button type="button" class="metric-link" data-metric="tmp">${nt} قواعد مؤقتة</button></div></div>
    <div class="k"><div class="l">جلسات (PF)</div>
-     <div class="v">${((st.states||0)/1000).toFixed(1)}<small>k</small></div>
+     <div class="v"><button type="button" class="metric-link" data-metric="sessions" aria-label="الأجهزة ذات الاتصالات النشطة">${((st.states||0)/1000).toFixed(1)}<small>k</small></button></div>
      <div class="s">من ${((st.states_limit||98000)/1000).toFixed(0)}k${
        st.rtt!=null?' · '+(+st.rtt).toFixed(1)+' ms':''}</div></div>`;
 }
@@ -2179,6 +2193,9 @@ function rows(){
     if(filt==='now')  return +d.rate > 0.1;
     if(filt==='offline') return !d.online;
     if(filt==='dl')   return d.online && !d.blocked && dnOf(d)>=1;
+    if(filt==='wan-down') return d.online && dnOf(d)>0;
+    if(filt==='wan-up') return d.online && +d.rate_up>0;
+    if(filt==='sessions') return d.online && +d.conns>0;
     if(filt==='busy') return isHeavyNow(d);
     if(filt==='lim')  return d.limit && !d.blocked;
     if(filt==='blk')  return d.blocked;
@@ -2250,6 +2267,8 @@ const SORTV={
 };
 
 function sortRows(list){
+  const metric={ 'wan-down':dnOf,'wan-up':d=>+d.rate_up||0,sessions:d=>+d.conns||0 }[filt];
+  if(metric) return list.slice().sort((a,b)=>metric(b)-metric(a));
   const f=SORTV[sortBy]; if(!f) return list;
   /* slice() so the filter's array is not reordered underneath us */
   return list.slice().sort((a,b)=>{
@@ -2262,7 +2281,8 @@ function sortRows(list){
 
 function markSort(){
   $$('#t-dev th[data-sort]').forEach(th=>{
-    const on = th.dataset.sort===sortBy;
+    const metricSort=['wan-down','wan-up','sessions'].includes(filt);
+    const on = !metricSort && th.dataset.sort===sortBy;
     th.classList.toggle('sorted', on);
     th.setAttribute('aria-sort', on?(sortDir>0?'ascending':'descending'):'none');
     const arrow=th.querySelector('.nc-sort-arrow');
@@ -2284,6 +2304,7 @@ function bindSort(){
     th.setAttribute('scope','col');
     th.addEventListener('click', e=>{
       if(e.target.classList.contains('rsz')) return;   /* that is a drag */
+      if (['wan-down','wan-up','sessions'].includes(filt)) filt='all';
       const k=th.dataset.sort;
       /* text starts A-Z; numbers start biggest-first, which is what you want */
       if(sortBy===k){ sortDir=-sortDir; }
@@ -4176,6 +4197,24 @@ function toggleMore(open){
   $('#tmenu').hidden=!open;
   $('#tmore').setAttribute('aria-expanded',String(open));
 }
+$('#nc').addEventListener('click',e=>{
+  const button=e.target.closest('[data-metric]');
+  if(!button) return;
+  const metric=button.dataset.metric;
+  const destination=metric==='blocked' ? 'blocked' : 'dev';
+  if(destination==='dev'){
+    filt=metric;
+    activeGrp=null;
+    grouping=false;
+    $('#q').value='';
+    devices();
+  }
+  showTab(destination);
+  const section=$('#t-'+destination);
+  section.tabIndex=-1;
+  section.focus({preventScroll:true});
+  section.scrollIntoView({block:'start'});
+});
 $$('.tabs button[data-t]').forEach(b=>b.onclick=()=>{
   const fromMore=b.closest('#tmenu');
   showTab(b.dataset.t);
@@ -4255,7 +4294,10 @@ document.addEventListener('visibilitychange', pollState);
     ['مفيش حدود سرعة مؤقتة', 'No temporary speed limits'], ['ينتهي في', 'Expires at'],
     ['اتصالات الإنترنت المفتوحة للجهاز هتتقفل بعد تطبيق الحد.', 'The device’s open internet connections will be closed after the limit is applied.'],
     ['أقسام التحكم في الشبكة', 'Network control sections'], ['عنوان الموقع', 'Website address'],
-    ['حظر كل الأجهزة بـ MAC عشوائي', 'Block all randomized MACs']);
+    ['حظر كل الأجهزة بـ MAC عشوائي', 'Block all randomized MACs'],
+    ['تنزيل نشط','Active download'], ['رفع نشط','Active upload'], ['اتصالات نشطة','Active connections'],
+    ['اعرض أجهزة التنزيل','Show downloading devices'], ['اعرض أجهزة الرفع','Show uploading devices'],
+    ['الأجهزة محدودة السرعة','Speed-limited devices'], ['الأجهزة ذات الاتصالات النشطة','Devices with active connections']);
   var lang = 'ar';
   try { lang = localStorage.getItem('nc_lang') || 'ar'; } catch(e){}
 
