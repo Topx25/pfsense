@@ -891,7 +891,8 @@ function nc_devices() {
 			'group'     => $rule['group'] ?? '',
 			'limit'     => isset($rule['limit']) ? (int)$rule['limit'] : null,
 			'limit_up'  => nc_upload_limit($rule),
-			'blocked'   => !empty($rule['blocked']),
+			'blocked'   => !empty($rule['blocked']) ||
+				($live && nc_random_mac_blocked($store, $mac, $ip)),
 			'by_policy' => !empty($rule['by_policy']),
 			'expires'   => $rule['expires'] ?? null,
 			'random'    => nc_mac_is_random($mac),
@@ -3506,9 +3507,9 @@ function nc_install_anchor() {
 		return false;
 	}
 
-	$rules = $shape .
-	         "block in  quick on {$lan} from <{$table}> to any\n" .
-	         "block out quick on {$lan} from any to <{$table}>\n";
+	$rules = "block in  quick on {$lan} from <{$table}> to any\n" .
+	         "block out quick on {$lan} from any to <{$table}>\n" .
+	         $shape;
 
 	$file = '/tmp/netcontrol.rules';
 	if (@file_put_contents($file, $rules) === false) {
@@ -3560,6 +3561,11 @@ function nc_upload_limit($rule) {
 		? (float)$up : max(1, (int)round($down / 2));
 }
 
+function nc_random_mac_blocked($store, $mac, $ip) {
+	return !empty($store['block_random_mac']) && nc_mac_is_random($mac) &&
+		!nc_is_protected($mac, $ip);
+}
+
 function nc_apply() {
 	$store = nc_store_load();
 	$block_ips = array();
@@ -3607,11 +3613,10 @@ function nc_apply() {
 	 * but enforced against an address, so the two have to be checked
 	 * against each other before anything reaches the table.
 	 */
-	$arp_now = nc_arp_table();
-	$holder  = array();
-	foreach ($arp_now as $m => $a) {
-		if (!empty($a['ip'])) {
-			$holder[$a['ip']] = $m;
+	$arp_now = nc_arp_table($holder);
+	foreach ($holder as $ip => $mac) {
+		if (nc_random_mac_blocked($store, $mac, $ip)) {
+			$block_ips[] = $ip;
 		}
 	}
 
@@ -3693,7 +3698,7 @@ function nc_apply() {
 	 * open state until it times out, which looks exactly like the block
 	 * having no effect.
 	 */
-	foreach ($block_ips as $ip) {
+	foreach (array_unique($block_ips) as $ip) {
 		if (mwexec('/sbin/pfctl -k ' . escapeshellarg($ip) . ' 2>/dev/null') !== 0) {
 			$applied = false;
 		}

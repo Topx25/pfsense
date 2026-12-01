@@ -1259,6 +1259,10 @@ body.rszing #nc .rsz{background:var(--acc);opacity:.5}
   <section id="t-dev" aria-labelledby="devices-heading" hidden>
     <header class="nc-view-head"><h2 id="devices-heading">الأجهزة</h2></header>
     <div class="tb2 nc-tool-row">
+      <label class="nc-random-control">
+        <input type="checkbox" id="block-random-mac" role="switch" disabled>
+        حظر كل الأجهزة بـ MAC عشوائي
+      </label>
       <button type="button" class="btn2" id="clean-offline" disabled>إزالة كل الأوفلاين</button>
       <label class="srch"><i class="fa fa-search"></i>
         <input type="search" id="q" placeholder="بحث بالاسم أو IP أو MAC…"></label>
@@ -2559,6 +2563,11 @@ inspector.addEventListener('close', ()=>{
 const canCleanOffline = d=>!d.online && !d.protected && !d.ip_mac_conflict && !d.hidden_offline;
 
 function devices(){
+  const randomSwitch=$('#block-random-mac');
+  if (!randomSwitch.dataset.pending && typeof S.block_random_mac==='boolean'){
+    randomSwitch.checked=S.block_random_mac;
+    randomSwitch.disabled=false;
+  }
   $('#clean-offline').disabled = !S.devices.some(canCleanOffline);
   $('#clean-offline-selected').disabled = !S.devices.some(d=>canCleanOffline(d) && picked.has(d.mac));
   const tb=$('#tb'); tb.innerHTML='';
@@ -2663,6 +2672,25 @@ async function cleanOffline(button, selected){
 }
 $('#clean-offline').onclick = e=>cleanOffline(e.currentTarget, false);
 $('#clean-offline-selected').onclick = e=>cleanOffline(e.currentTarget, true);
+
+$('#block-random-mac').onchange=async e=>{
+  const toggle=e.currentTarget, enabled=toggle.checked;
+  const en=$('#nc').dataset.lang==='en';
+  const message=enabled
+    ? (en?'Block current and future devices using randomized MAC addresses?':'تحظر الأجهزة الحالية والجديدة اللي بتستخدم MAC عشوائي؟')
+    : (en?'Turn off the randomized MAC block?':'تقفل الحظر التلقائي للـMAC العشوائي؟');
+  if (!confirm(message)){ toggle.checked=!enabled; return; }
+  toggle.dataset.pending='1';
+  toggle.disabled=true;
+  try{
+    await withProgress(toggle,()=>api('randommacblock',{enabled:enabled?'1':'0'}));
+  }catch(e){}
+  finally{
+    delete toggle.dataset.pending;
+    toggle.checked=Boolean(S.block_random_mac);
+    await load(1);
+  }
+};
 
 /* a small menu of speeds, used by a row and by the group button */
 function closePop(){ const p=$('#lpop'); if(p) p.remove(); }
@@ -4226,7 +4254,8 @@ document.addEventListener('visibilitychange', pollState);
     ['حدود السرعة المؤقتة', 'Temporary speed limits'], ['القواعد المجدولة', 'Scheduled rules'],
     ['مفيش حدود سرعة مؤقتة', 'No temporary speed limits'], ['ينتهي في', 'Expires at'],
     ['اتصالات الإنترنت المفتوحة للجهاز هتتقفل بعد تطبيق الحد.', 'The device’s open internet connections will be closed after the limit is applied.'],
-    ['أقسام التحكم في الشبكة', 'Network control sections'], ['عنوان الموقع', 'Website address']);
+    ['أقسام التحكم في الشبكة', 'Network control sections'], ['عنوان الموقع', 'Website address'],
+    ['حظر كل الأجهزة بـ MAC عشوائي', 'Block all randomized MACs']);
   var lang = 'ar';
   try { lang = localStorage.getItem('nc_lang') || 'ar'; } catch(e){}
 

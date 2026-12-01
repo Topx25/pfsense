@@ -80,6 +80,7 @@ if ($action === 'state') {
 		'groups'   => $store['groups'] ?? array(),
 		'attempts' => array_slice($store['attempts'] ?? array(), 0, 50),
 		'global'   => nc_global_limits(),
+		'block_random_mac' => !empty($store['block_random_mac']),
 		'now'      => time(),
 	));
 }
@@ -362,6 +363,18 @@ $exp   = nc_expiry($dur);
 $durTxt = $exp ? ' (مؤقت حتى ' . date('H:i', $exp) . ')' : '';
 
 switch ($action) {
+
+case 'randommacblock': {
+	$enabled = $_POST['enabled'] ?? '';
+	if ($enabled !== '0' && $enabled !== '1') {
+		nc_out(array('ok' => false, 'error' => 'Invalid switch state'), 400);
+	}
+	$store['block_random_mac'] = ($enabled === '1');
+	nc_api_check_save(nc_store_save($store));
+	nc_api_check_apply(nc_apply() !== false);
+	nc_log('RANDOM-MAC-BLOCK ' . ($store['block_random_mac'] ? 'ON' : 'OFF'));
+	nc_out(array('ok' => true));
+}
 
 case 'cleanoffline': {
 	$requested = $_POST['macs'] ?? array();
